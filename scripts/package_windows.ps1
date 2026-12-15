@@ -5,7 +5,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Out
 )
 $ErrorActionPreference = "Stop"
-$Root = Split-Path $PSScriptRoot -Parent
+$RepoRoot = Split-Path $PSScriptRoot -Parent
 $Stage = Join-Path $env:TEMP ("cc-stage-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force $Stage | Out-Null
 try {
@@ -38,15 +38,15 @@ try {
   }
   if (Test-Path "$BuildDir\vulkan") { Copy-Item "$BuildDir\vulkan" $Stage -Recurse }
   New-Item -ItemType File -Force "$Stage\gamecontrollerdb.txt" | Out-Null
-  Copy-Item "$Root\recomplauncher.json" "$Stage"
-  Copy-Item "$Root\config\settings.toml" "$Stage"
-  Copy-Item "$Root\README.md" "$Stage"
+  Copy-Item "$RepoRoot\recomplauncher.json" "$Stage"
+  Copy-Item "$RepoRoot\config\settings.toml" "$Stage"
+  Copy-Item "$RepoRoot\README.md" "$Stage"
   New-Item -ItemType Directory -Force "$Stage\tools", "$Stage\docs" | Out-Null
-  Copy-Item "$Root\scripts\extract_game.py" "$Stage\tools"
-  Copy-Item "$Root\scripts\verify_input.py" "$Stage\tools"
-  Copy-Item -Path @("$Root\docs\ONLINE.md","$Root\docs\FEATURES.md","$Root\docs\BUILDING.md","$Root\docs\DLC-UPDATE.md") -Destination "$Stage\docs"
+  Copy-Item "$RepoRoot\scripts\extract_game.py" "$Stage\tools"
+  Copy-Item "$RepoRoot\scripts\verify_input.py" "$Stage\tools"
+  Copy-Item -Path @("$RepoRoot\docs\ONLINE.md","$RepoRoot\docs\FEATURES.md","$RepoRoot\docs\BUILDING.md","$RepoRoot\docs\DLC-UPDATE.md") -Destination "$Stage\docs"
   if (Test-Path "$SdkBin\rexglue.exe") { Copy-Item "$SdkBin\rexglue.exe" "$Stage" }
-  & "$Root\scripts\audit_windows.ps1" -Dir $Stage
+  & "$RepoRoot\scripts\audit_windows.ps1" -Dir $Stage
   if ($LASTEXITCODE -ne 0) { throw "audit_windows failed" }
   if (Test-Path $Out) { Remove-Item $Out }
   Compress-Archive -Path "$Stage\*" -DestinationPath $Out
