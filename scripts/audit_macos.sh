@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# macOS bundle audit: every @rpath/@executable_path dependency of the exe
-# and bundled dylibs must resolve inside the bundle (or be a system lib).
-# Fails loudly on absolute /Users/... paths - the classic packaging bug.
+# Inspect every Mach-O executable/library in the bundle and reject unresolved
+# non-system install names, including absolute paths from the build machine.
 set -euo pipefail
 DIR="${1:?bundle dir}"
 fail=0
-check() {
-  local bin="$1"
+command -v otool >/dev/null || { echo "AUDIT FAIL: otool is required"; exit 1; }
+while IFS= read -r -d '' bin; do
+  file -b "$bin" | grep -q 'Mach-O' || continue
+  echo "Checking Mach-O dependencies: ${bin#"$DIR"/}"
   while IFS= read -r dep; do
     case "$dep" in
-      @rpath/*|@executable_path/*|@loader_path/*)
-        local name="${dep##*/}"
-        if [ ! -e "$DIR/$name" ] && [ ! -e "$DIR/lib/$name" ] && [ ! -e "$(dirname "$bin")/$name" ]; then
-          echo "AUDIT FAIL: $bin needs $dep (not in bundle)"; fail=1
+      /usr/lib/*|/System/Library/*) continue ;;
+      @rpath/*|@loader_path/*|@executable_path/*)
+        name=${dep##*/}
+        if [ ! -f "$DIR/$name" ] && [ ! -f "$DIR/lib/$name" ] && [ ! -f "$(dirname "$bin")/$name" ]; then
+          echo "AUDIT FAIL: $bin needs $dep (not bundled)"; fail=1
         fi ;;
-      /Users/*) echo "AUDIT FAIL: $bin has absolute build-machine path $dep"; fail=1 ;;
-      /usr/lib/*|/System/*) ;;
-      *) echo "AUDIT WARN: $bin -> $dep" ;;
+      /*)
+        echo "AUDIT FAIL: $bin contains non-system absolute dependency $dep"; fail=1 ;;
+      *)
+        echo "AUDIT FAIL: $bin contains unsupported install name $dep"; fail=1 ;;
     esac
   done < <(otool -L "$bin" | tail -n +2 | awk '{print $1}')
-}
-check "$DIR/castle_crashers"
-[ -e "$DIR/rexglue" ] && check "$DIR/rexglue"
-for d in "$DIR"/*.dylib; do [ -e "$d" ] && check "$d"; done
-[ "$fail" = 0 ] && echo "audit_macos: OK ($DIR)"
-exit "$fail"
+done < <(find "$DIR" -type f -print0)
+[ "$fail" -eq 0 ] || exit 1
+echo "audit_macos: OK ($DIR)"
