@@ -158,8 +158,12 @@ jobs:
           Expand-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "${{ matrix.out_name }}") -DestinationPath $bundle -Force
           $exe = Get-ChildItem $bundle -Recurse -File -Filter "castle_crashers.exe" | Select-Object -First 1
           if (-not $exe) { throw "castle_crashers.exe missing from archive" }
-          & $exe.FullName --verify "--game=$env:GITHUB_WORKSPACE\README.md"
-          $rc = $LASTEXITCODE
+          # GUI-subsystem exe: '& exe' does not wait in PowerShell and
+          # $LASTEXITCODE stays empty. Start-Process -Wait is required.
+          $p = Start-Process -FilePath $exe.FullName `
+            -ArgumentList "--verify", "--game=$env:GITHUB_WORKSPACE\README.md" `
+            -Wait -PassThru -NoNewWindow
+          $rc = $p.ExitCode
           Write-Host "wrong-input exit=$rc (want 2)"
           if ($rc -ne 2) { throw "Windows smoke check failed with exit code $rc" }
 
