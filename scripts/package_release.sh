@@ -11,6 +11,8 @@
 set -euo pipefail
 
 BUILD_DIR="${1:?build dir}"; OS="${2:?os}"; ARCH="${3:?arch}"; OUT="${4:?out file}"
+case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
+case "$BUILD_DIR" in /*) ;; *) BUILD_DIR="$PWD/$BUILD_DIR" ;; esac
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 
@@ -53,7 +55,7 @@ esac
 
 mkdir -p "$(dirname "$OUT")"
 if [ "${OUT##*.}" = "zip" ]; then
-  (cd "$STAGE" && zip -qr "$OLDPWD/$OUT" .)
+  (cd "$STAGE" && zip -qr "$OUT" .)
 else
   tar -czf "$OUT" -C "$STAGE" .
 fi
