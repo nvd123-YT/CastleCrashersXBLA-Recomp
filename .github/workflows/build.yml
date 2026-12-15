@@ -27,7 +27,12 @@ jobs:
       matrix:
         include:
           - label: windows-amd64
-            os: windows-latest
+            # windows-2025 = VS2022 image (MSVC 14.4x + LLVM 20 clang): the
+            # exact toolchain the prebuilt SDK release DLLs were built with.
+            # windows-latest now rolls to VS2026 (STL 14.52), which rejects
+            # clang 20 (STL1000) and ABI-mismatches the SDK DLLs with
+            # clang 22. Pinning the image keeps compiler, STL and SDK in sync.
+            os: windows-2025
             preset: win-amd64
             sdk_asset: rexglue-sdk-0.15.0-win-amd64.zip
             sdk_dir: win-amd64
@@ -75,17 +80,6 @@ jobs:
             zip unzip
           sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-20 200 || true
           sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-20 200 || true
-
-      - name: Windows compiler is the runner's stock clang
-        if: runner.os == 'Windows'
-        # Do NOT install another LLVM: the prebuilt SDK DLLs were built with
-        # the windows-latest runner's clang + VS STL (as in rexglue-sdk's
-        # own _build-platform workflow). A separately downloaded LLVM
-        # (20.x via chocolatey, or 22.1.8) mismatches that STL ABI and the
-        # exe dies with 0xC0000005 before main, or hits STL1000.
-        run: |
-          clang++ --version
-          (Get-Command clang++).Source
 
       - name: Download ReXGlue SDK ${{ matrix.sdk_asset }}
         shell: bash
