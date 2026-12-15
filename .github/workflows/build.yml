@@ -111,6 +111,7 @@ jobs:
           if (-not $vsClang) { throw "VS-bundled x64 clang not found" }
           Write-Host "VS clang: $($vsClang.FullName)"
           $vsBin = Split-Path $vsClang.FullName
+          $env:PATH = "$vsBin;$env:PATH"  # GITHUB_PATH only affects later steps
           echo "$vsBin" >> $env:GITHUB_PATH
           git clone --depth 1 --branch v0.15.0 --recurse-submodules --shallow-submodules https://github.com/rexglue/rexglue-sdk tools/sdk-src
           Push-Location tools/sdk-src
