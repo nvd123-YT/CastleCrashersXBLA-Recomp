@@ -93,16 +93,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $vsClang = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Recurse -Filter "clang++.exe" -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -like "*Llvm*" } | Select-Object -First 1
-          if (-not $vsClang) {
-            $vsClang = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Recurse -Filter "clang.exe" -ErrorAction SilentlyContinue |
-              Where-Object { $_.FullName -like "*Llvm*" } | Select-Object -First 1
+          # VS ships host-x64 and ARM64 clang under Llvm\; the ARM64 one
+          # cannot run here. Skip *ARM64* paths and test-run candidates.
+          $vsClang = $null
+          foreach ($filter in @("clang++.exe", "clang.exe")) {
+            $candidates = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Recurse -Filter $filter -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -like "*Llvm*" -and $_.FullName -notlike "*ARM64*" }
+            foreach ($candidate in $candidates) {
+              try {
+                & $candidate.FullName --version | Out-String | Write-Host
+                $vsClang = $candidate
+                break
+              } catch { Write-Host "skip unrunnable clang: $($candidate.FullName)" }
+            }
+            if ($vsClang) { break }
           }
-          if (-not $vsClang) { throw "VS-bundled clang not found" }
+          if (-not $vsClang) { throw "VS-bundled x64 clang not found" }
           Write-Host "VS clang: $($vsClang.FullName)"
           $vsBin = Split-Path $vsClang.FullName
-          & $vsClang.FullName --version
           echo "$vsBin" >> $env:GITHUB_PATH
           git clone --depth 1 --branch v0.15.0 --recurse-submodules --shallow-submodules https://github.com/rexglue/rexglue-sdk tools/sdk-src
           Push-Location tools/sdk-src
