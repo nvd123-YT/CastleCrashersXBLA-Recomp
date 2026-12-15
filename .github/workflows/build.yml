@@ -27,12 +27,7 @@ jobs:
       matrix:
         include:
           - label: windows-amd64
-            # windows-2025 = VS2022 image (MSVC 14.4x + LLVM 20 clang): the
-            # exact toolchain the prebuilt SDK release DLLs were built with.
-            # windows-latest now rolls to VS2026 (STL 14.52), which rejects
-            # clang 20 (STL1000) and ABI-mismatches the SDK DLLs with
-            # clang 22. Pinning the image keeps compiler, STL and SDK in sync.
-            os: windows-2025
+            os: windows-latest
             preset: win-amd64
             sdk_asset: rexglue-sdk-0.15.0-win-amd64.zip
             sdk_dir: win-amd64
@@ -82,6 +77,7 @@ jobs:
           sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-20 200 || true
 
       - name: Download ReXGlue SDK ${{ matrix.sdk_asset }}
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           curl -fsSL -o sdk.zip "https://github.com/rexglue/rexglue-sdk/releases/download/v0.15.0/${{ matrix.sdk_asset }}"
@@ -89,19 +85,45 @@ jobs:
           python3 -m zipfile -e sdk.zip tools/sdk || python -m zipfile -e sdk.zip tools/sdk
           ls tools/sdk/${{ matrix.sdk_dir }}/bin
 
+      # Windows: build the SDK from source with the runner's VS-bundled
+      # Clang 22 + VS2026 STL. The prebuilt SDK DLLs were built on an older
+      # runner image; mixing STL generations across the DLL boundary makes
+      # the exe die with 0xC0000005 before main. Same-toolchain = same ABI.
+      - name: Windows - VS clang 22 on PATH + build SDK from source
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vsClang = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\Llvm\bin\clang++.exe" | Select-Object -First 1
+          if (-not $vsClang) { throw "VS-bundled clang++ not found" }
+          $vsBin = Split-Path $vsClang.FullName
+          & $vsClang.FullName --version
+          echo "$vsBin" >> $env:GITHUB_PATH
+          git clone --depth 1 --branch v0.15.0 --recurse-submodules --shallow-submodules https://github.com/rexglue/rexglue-sdk tools/sdk-src
+          Push-Location tools/sdk-src
+          cmake --preset win-amd64
+          cmake --build out/build/win-amd64 --target install -j 4
+          Pop-Location
+          Get-ChildItem tools/sdk-src/out/install/win-amd64/bin | Select-Object -First 5
+
       - name: Configure (committed generated sources, no XEX needed)
         shell: bash
         run: |
-          export PATH="$PWD/tools/sdk/${{ matrix.sdk_dir }}/bin:$PATH"
+          if [ -d "$PWD/tools/sdk-src/out/install/win-amd64" ]; then
+            SDK_PREFIX="$PWD/tools/sdk-src/out/install/win-amd64"
+          else
+            SDK_PREFIX="$PWD/tools/sdk/${{ matrix.sdk_dir }}"
+          fi
+          export PATH="$SDK_PREFIX/bin:$PATH"
+          echo "SDK_PREFIX=$SDK_PREFIX" >> $GITHUB_ENV
           cd project
           cmake --preset ${{ matrix.preset }} \
-            -DCMAKE_PREFIX_PATH="$PWD/../tools/sdk/${{ matrix.sdk_dir }}" \
+            -DCMAKE_PREFIX_PATH="$SDK_PREFIX" \
             -DCC_SKIP_CODEGEN=ON
 
       - name: Build Release
         shell: bash
         run: |
-          export PATH="$PWD/tools/sdk/${{ matrix.sdk_dir }}/bin:$PATH"
+          export PATH="$SDK_PREFIX/bin:$PATH"
           cd project
           cmake --build --preset ${{ matrix.preset }}-release -j 4
 
@@ -119,6 +141,9 @@ jobs:
             # Windows packaging in PowerShell (Compress-Archive; git-bash
             # on the runner has no zip and pwsh has no dumpbin on PATH -
             # the scripts handle both).
+            if [ -d "$PWD/tools/sdk-src/out/install/win-amd64/bin" ]; then
+              REXGLUE_SDK_BIN="$PWD/tools/sdk-src/out/install/win-amd64/bin"
+            fi
             pwsh scripts/package_windows.ps1 -BuildDir "$BUILD_DIR" \
               -SdkBin "$REXGLUE_SDK_BIN" \
               -Out "$GITHUB_WORKSPACE/${{ matrix.out_name }}"
