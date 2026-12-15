@@ -19,3 +19,8 @@ dist/
 # OS/editor noise
 .DS_Store
 *.swp
+
+# Crash dumps
+core
+core.*
+*.ips

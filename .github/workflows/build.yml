@@ -110,20 +110,12 @@ jobs:
           case "$OSNAME" in win) OSNAME=windows;; mac) OSNAME=macos;; esac
           ARCH=$(echo "${{ matrix.preset }}" | cut -d- -f2)
           if [ "$OSNAME" = windows ]; then
-            # package_release.sh is bash; GitHub's git-bash on Windows lacks
-            # shasum/zip niceties, so assemble here and audit with pwsh.
-            STAGE=$(mktemp -d)
-            cp "$BUILD_DIR/castle_crashers.exe" "$STAGE/"
-            cp "$BUILD_DIR"/*.dll "$STAGE/" || true
-            cp -R "$BUILD_DIR/vulkan" "$STAGE/" 2>/dev/null || true
-            touch "$STAGE/gamecontrollerdb.txt"
-            cp recomplauncher.json config/settings.toml README.md "$STAGE/"
-            mkdir -p "$STAGE/tools" "$STAGE/docs"
-            cp scripts/extract_game.py scripts/verify_input.py "$STAGE/tools/"
-            cp docs/ONLINE.md docs/FEATURES.md docs/BUILDING.md "$STAGE/docs/"
-            cp "$REXGLUE_SDK_BIN/rexglue.exe" "$STAGE/" || true
-            pwsh scripts/audit_windows.ps1 -Dir "$STAGE"
-            (cd "$STAGE" && zip -qr "$GITHUB_WORKSPACE/${{ matrix.out_name }}" .)
+            # Windows packaging in PowerShell (Compress-Archive; git-bash
+            # on the runner has no zip and pwsh has no dumpbin on PATH -
+            # the scripts handle both).
+            pwsh scripts/package_windows.ps1 -BuildDir "$BUILD_DIR" \
+              -SdkBin "$REXGLUE_SDK_BIN" \
+              -Out "$GITHUB_WORKSPACE/${{ matrix.out_name }}"
           else
             scripts/package_release.sh "$BUILD_DIR" "$OSNAME" "$ARCH" "${{ matrix.out_name }}"
           fi

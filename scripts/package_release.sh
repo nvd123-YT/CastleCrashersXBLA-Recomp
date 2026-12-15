@@ -32,7 +32,7 @@ cp "$ROOT/config/settings.toml" "$STAGE/"
 cp "$ROOT/README.md" "$STAGE/"
 mkdir -p "$STAGE/tools" "$STAGE/docs"
 cp "$ROOT/scripts/extract_game.py" "$ROOT/scripts/verify_input.py" "$STAGE/tools/"
-cp "$ROOT/docs/ONLINE.md" "$ROOT/docs/FEATURES.md" "$ROOT/docs/BUILDING.md" "$STAGE/docs/"
+cp "$ROOT/docs/ONLINE.md" "$ROOT/docs/FEATURES.md" "$ROOT/docs/BUILDING.md" "$ROOT/docs/DLC-UPDATE.md" "$STAGE/docs/"
 # Bundled rexglue CLI for extraction at the bundle ROOT, next to the game
 # libraries: its rpath ($ORIGIN/../lib in the SDK layout) only resolves
 # there. Putting it in tools/ breaks loading on macOS/Linux (measured).
