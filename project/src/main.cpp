@@ -171,11 +171,42 @@ int RunPrepare(const std::filesystem::path& game,
   return 0;
 }
 
+// Install a DLC package file into the SDK marketplace-content location:
+// {user_root}/0000000000000000/<TitleID>/00000002/<Name> (see ReXGlue
+// "Folders and Storage"). The title id in the package header must match.
+int InstallDlc(const std::filesystem::path& data,
+               const std::filesystem::path& package) {
+  std::string description;
+  if (VerifyGameInput(package, description) != 0) {
+    std::fprintf(stderr, "error: DLC package rejected: %s\n",
+                 package.string().c_str());
+    std::fprintf(stderr,
+                 "wrong-input dlc not a Castle Crashers (584108B7) package\n");
+    return 2;
+  }
+  const auto dest = data / "user" / "0000000000000000" / kTitleId /
+                    "00000002" / package.filename();
+  std::error_code ec;
+  std::filesystem::create_directories(dest.parent_path(), ec);
+  std::filesystem::copy_file(package, dest,
+                             std::filesystem::copy_options::overwrite_existing,
+                             ec);
+  if (ec) {
+    std::fprintf(stderr, "error: cannot install DLC to '%s'\n",
+                 dest.string().c_str());
+    return 1;
+  }
+  std::fprintf(stderr, "DLC installed: %s\n", dest.string().c_str());
+  return 0;
+}
+
 struct LauncherArgs {
   bool prepare = false;
   bool verify = false;
   std::string game;
   std::string data;
+  std::string update;
+  std::vector<std::string> dlc;
   std::vector<std::string> forwarded;
 };
 
@@ -205,6 +236,10 @@ LauncherArgs SplitArgs(const rex::CLIArgList& args) {
       out.game = *v;
     } else if (auto v = value_of("--data")) {
       out.data = *v;
+    } else if (auto v = value_of("--update")) {
+      out.update = *v;
+    } else if (auto v = value_of("--dlc")) {
+      out.dlc.push_back(*v);
     } else {
       out.forwarded.push_back(std::string(token));
     }
@@ -289,7 +324,12 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
       if (rc == 0) std::fprintf(stderr, "OK: %s\n", description.c_str());
       return rc;
     }
-    return RunPrepare(game, data.empty() ? std::filesystem::path(".") : data);
+    const std::filesystem::path prepare_data =
+        data.empty() ? std::filesystem::path(".") : data;
+    for (const std::string& dlc : parsed.dlc) {
+      if (const int rc = InstallDlc(prepare_data, dlc)) return rc;
+    }
+    return RunPrepare(game, prepare_data);
   }
 
   std::vector<std::string> forwarded = parsed.forwarded;
@@ -297,6 +337,14 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
     std::string description;
     if (VerifyGameInput(game, description) != 0) return 2;
     forwarded.push_back("--title.game_root=" + game.string());
+  }
+  if (!parsed.update.empty()) {
+    forwarded.push_back("--title.update_root=" + parsed.update);
+  }
+  if (!parsed.dlc.empty() && !data.empty()) {
+    for (const std::string& dlc : parsed.dlc) {
+      if (const int rc = InstallDlc(data, dlc)) return rc;
+    }
   }
   if (!data.empty()) {
     forwarded.push_back("--app.user_root=" + (data / "user").string());
@@ -343,6 +391,9 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
     std::filesystem::create_directories(data_dir, ec);
     castle_crashers::LauncherState state;
     state.data_dir = data_dir;
+    state.game_text = game.string();
+    state.update_text = parsed.update;
+    if (!parsed.dlc.empty()) state.dlc_text = parsed.dlc.front();
     // The unique_ptr AddDialog form owns the dialog and removes it once
     // Draw() returns false (Play/Quit inside the launcher).
     app.GetUI().AddDialog(
@@ -356,6 +407,14 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
     auto set_root = rex::GetSettingsRegistry().SetText(
         rex::SettingLayer::kTitle, "title.game_root", state.play_root);
     (void)set_root;
+    if (!state.update_text.empty()) {
+      auto set_update = rex::GetSettingsRegistry().SetText(
+          rex::SettingLayer::kTitle, "title.update_root", state.update_text);
+      (void)set_update;
+    }
+    if (!state.dlc_text.empty()) {
+      InstallDlc(data_dir, state.dlc_text);
+    }
     std::fprintf(stderr, "launcher: playing %s\n", state.play_root.c_str());
   }
   if (app.LaunchTitle()) {

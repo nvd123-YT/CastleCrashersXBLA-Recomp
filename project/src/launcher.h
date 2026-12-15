@@ -18,6 +18,8 @@ namespace castle_crashers {
 struct LauncherState {
   std::filesystem::path data_dir;
   std::string game_text;
+  std::string update_text;
+  std::string dlc_text;
   bool play_requested = false;
   std::string play_root;
 };
@@ -30,7 +32,8 @@ class LauncherDialog : public rex::ui::DialogBase {
 
  private:
   void Log(std::string line);
-  void BrowseForGameFile();
+  void BrowseInto(char* buffer, std::size_t size, std::string& field,
+                  const char* title);
   void StartExtract();
   void PollExtract();
   bool GameInputLooksValid() const;
@@ -45,6 +48,8 @@ class LauncherDialog : public rex::ui::DialogBase {
   bool extract_done_ = false;
   int extract_exit_ = -1;
   char game_buffer_[1024] = {};
+  char update_buffer_[1024] = {};
+  char dlc_buffer_[1024] = {};
 };
 
 }  // namespace castle_crashers

@@ -11,7 +11,9 @@
     ],
     "args": [
       "--game={input:game}",
-      "--data={data}"
+      "--data={data}",
+      "--update={input:update}",
+      "--dlc={input:dlc}"
     ]
   },
   "prepare": {
@@ -23,7 +25,9 @@
     "args": [
       "--prepare",
       "--game={input:game}",
-      "--data={data}"
+      "--data={data}",
+      "--update={input:update}",
+      "--dlc={input:dlc}"
     ],
     "label": "Checking your Castle Crashers files",
     "done": [
@@ -295,6 +299,33 @@
         }
       ],
       "role": "game"
+    },
+    {
+      "id": "update",
+      "label": "Title update package or folder (optional)",
+      "help": "Your own Castle Crashers title update, if you have one. Mounted as update:. Executable patches (default.xexp) need a recompilation of that exact updated XEX - see docs/DLC-UPDATE.md.",
+      "optional": true,
+      "formats": [
+        {
+          "type": "file"
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "role": "update"
+    },
+    {
+      "id": "dlc",
+      "label": "DLC package (optional)",
+      "help": "Your own Castle Crashers DLC package (e.g. Necromantic Pack). Installed into the marketplace content folder on setup. The King/Necromantic character unlocks are license-gated and already enabled - see docs/DLC-UPDATE.md.",
+      "optional": true,
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "role": "dlc"
     }
   ],
   "saves": [

@@ -105,9 +105,16 @@ LauncherDialog::LauncherDialog(rex::ui::IUISystem& ui, LauncherState& state)
   while (std::getline(in, line)) {
     if (line.rfind("game=", 0) == 0 && state_.game_text.empty()) {
       state_.game_text = line.substr(5);
+    } else if (line.rfind("update=", 0) == 0 && state_.update_text.empty()) {
+      state_.update_text = line.substr(7);
+    } else if (line.rfind("dlc=", 0) == 0 && state_.dlc_text.empty()) {
+      state_.dlc_text = line.substr(4);
     }
   }
   std::strncpy(game_buffer_, state_.game_text.c_str(), sizeof(game_buffer_) - 1);
+  std::strncpy(update_buffer_, state_.update_text.c_str(),
+               sizeof(update_buffer_) - 1);
+  std::strncpy(dlc_buffer_, state_.dlc_text.c_str(), sizeof(dlc_buffer_) - 1);
   Log("Pick your Castle Crashers package file (or the extracted folder), "
       "then Extract, then Play.");
 }
@@ -124,7 +131,9 @@ std::filesystem::path LauncherDialog::ExtractDest() const {
 
 void LauncherDialog::SaveState() const {
   std::ofstream out(state_.data_dir / "launcher.toml");
-  out << "game=" << state_.game_text << "\n";
+  out << "game=" << state_.game_text << "\n"
+      << "update=" << state_.update_text << "\n"
+      << "dlc=" << state_.dlc_text << "\n";
 }
 
 bool LauncherDialog::GameInputLooksValid() const {
@@ -132,17 +141,18 @@ bool LauncherDialog::GameInputLooksValid() const {
   return LooksLikeGame(std::filesystem::path(game_buffer_), description);
 }
 
-void LauncherDialog::BrowseForGameFile() {
-  ui_.PostTask([this] {
+void LauncherDialog::BrowseInto(char* buffer, std::size_t size,
+                                std::string& field, const char* title) {
+  ui_.PostTask([this, buffer, size, &field, title] {
     rex::ui::FileDialogConfig config;
     config.mode = rex::ui::FileDialogConfig::Mode::kOpenFile;
-    config.title = "Choose your Castle Crashers LIVE package";
+    config.title = title;
     auto picked = ui_.ShowFileDialog(config);
     if (picked && !picked->empty()) {
       const std::string path = (*picked)[0].string();
-      std::strncpy(game_buffer_, path.c_str(), sizeof(game_buffer_) - 1);
-      game_buffer_[sizeof(game_buffer_) - 1] = '\0';
-      state_.game_text = path;
+      std::strncpy(buffer, path.c_str(), size - 1);
+      buffer[size - 1] = '\0';
+      field = path;
       SaveState();
       Log("Selected: " + path);
     }
@@ -219,7 +229,24 @@ bool LauncherDialog::Draw(ImGuiIO& /*io*/) {
   ImGui::TextUnformatted("Your game files (LIVE package file or folder):");
   ImGui::SetNextItemWidth(560.0f);
   ImGui::InputText("##game", game_buffer_, sizeof(game_buffer_));
-  if (ImGui::Button("Browse...")) BrowseForGameFile();
+  if (ImGui::Button("Browse...")) {
+    BrowseInto(game_buffer_, sizeof(game_buffer_), state_.game_text,
+               "Choose your Castle Crashers LIVE package");
+  }
+  ImGui::TextUnformatted("Title update package/folder (optional):");
+  ImGui::SetNextItemWidth(560.0f);
+  ImGui::InputText("##update", update_buffer_, sizeof(update_buffer_));
+  if (ImGui::Button("Browse update...")) {
+    BrowseInto(update_buffer_, sizeof(update_buffer_), state_.update_text,
+               "Choose a Castle Crashers title update package");
+  }
+  ImGui::TextUnformatted("DLC package (optional):");
+  ImGui::SetNextItemWidth(560.0f);
+  ImGui::InputText("##dlc", dlc_buffer_, sizeof(dlc_buffer_));
+  if (ImGui::Button("Browse DLC...")) {
+    BrowseInto(dlc_buffer_, sizeof(dlc_buffer_), state_.dlc_text,
+               "Choose a Castle Crashers DLC package");
+  }
 
   const auto source = std::filesystem::path(game_buffer_);
   std::string description;
@@ -246,6 +273,8 @@ bool LauncherDialog::Draw(ImGuiIO& /*io*/) {
   ImGui::EndDisabled();
   if (play_clicked) {
     state_.play_root = extracted ? ExtractDest().string() : source.string();
+    state_.update_text = update_buffer_;
+    state_.dlc_text = dlc_buffer_;
     state_.play_requested = true;
     SaveState();
     ImGui::End();
