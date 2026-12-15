@@ -171,8 +171,21 @@ int RunPrepare(const std::filesystem::path& game,
   return 0;
 }
 
+// STFS content type (big-endian u32 at 0x344), e.g. 00000002 marketplace
+// content, 00009000 avatar items. Returns 0 when unreadable.
+unsigned ContentTypeOf(const std::filesystem::path& package) {
+  std::ifstream in(package, std::ios::binary);
+  std::array<unsigned char, 0x400> header{};
+  if (!in.read(reinterpret_cast<char*>(header.data()), header.size())) return 0;
+  return ReadBE32(header, 0x344);
+}
+
+char HexDigit(unsigned value) {
+  return "0123456789ABCDEF"[value & 0xF];
+}
+
 // Install a DLC package file into the SDK marketplace-content location:
-// {user_root}/0000000000000000/<TitleID>/00000002/<Name> (see ReXGlue
+// {user_root}/0000000000000000/<TitleID>/<ContentType>/<Name> (see ReXGlue
 // "Folders and Storage"). The title id in the package header must match.
 int InstallDlc(const std::filesystem::path& data,
                const std::filesystem::path& package) {
@@ -184,8 +197,15 @@ int InstallDlc(const std::filesystem::path& data,
                  "wrong-input dlc not a Castle Crashers (584108B7) package\n");
     return 2;
   }
+  unsigned content_type = ContentTypeOf(package);
+  if (content_type == 0) content_type = 0x00000002;  // marketplace default
+  char content_dir[16];
+  for (int i = 0; i < 8; ++i) {
+    content_dir[i] = HexDigit(content_type >> (28 - i * 4));
+  }
+  content_dir[8] = '\0';
   const auto dest = data / "user" / "0000000000000000" / kTitleId /
-                    "00000002" / package.filename();
+                    content_dir / package.filename();
   std::error_code ec;
   std::filesystem::create_directories(dest.parent_path(), ec);
   std::filesystem::copy_file(package, dest,
@@ -197,6 +217,32 @@ int InstallDlc(const std::filesystem::path& data,
     return 1;
   }
   std::fprintf(stderr, "DLC installed: %s\n", dest.string().c_str());
+  return 0;
+}
+
+// A single package file, or a folder tree of packages (e.g. an addon
+// folder: <TitleID>/<ContentType>/<package> files). Non-package
+// files in a folder (readme .txt etc.) are skipped.
+int InstallDlcPath(const std::filesystem::path& data,
+                   const std::filesystem::path& path) {
+  std::error_code ec;
+  if (!std::filesystem::is_directory(path, ec)) {
+    return InstallDlc(data, path);
+  }
+  int installed = 0;
+  for (const auto& entry :
+       std::filesystem::recursive_directory_iterator(path, ec)) {
+    if (!entry.is_regular_file(ec)) continue;
+    std::string description;
+    if (VerifyGameInput(entry.path(), description) != 0) continue;
+    if (const int rc = InstallDlc(data, entry.path())) return rc;
+    ++installed;
+  }
+  if (installed == 0) {
+    std::fprintf(stderr, "wrong-input dlc no Castle Crashers packages in '%s'\n",
+                 path.string().c_str());
+    return 2;
+  }
   return 0;
 }
 
@@ -327,7 +373,7 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
     const std::filesystem::path prepare_data =
         data.empty() ? std::filesystem::path(".") : data;
     for (const std::string& dlc : parsed.dlc) {
-      if (const int rc = InstallDlc(prepare_data, dlc)) return rc;
+      if (const int rc = InstallDlcPath(prepare_data, dlc)) return rc;
     }
     return RunPrepare(game, prepare_data);
   }
@@ -343,7 +389,7 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
   }
   if (!parsed.dlc.empty() && !data.empty()) {
     for (const std::string& dlc : parsed.dlc) {
-      if (const int rc = InstallDlc(data, dlc)) return rc;
+      if (const int rc = InstallDlcPath(data, dlc)) return rc;
     }
   }
   if (!data.empty()) {
@@ -413,7 +459,7 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
       (void)set_update;
     }
     if (!state.dlc_text.empty()) {
-      InstallDlc(data_dir, state.dlc_text);
+      InstallDlcPath(data_dir, state.dlc_text);
     }
     std::fprintf(stderr, "launcher: playing %s\n", state.play_root.c_str());
   }
