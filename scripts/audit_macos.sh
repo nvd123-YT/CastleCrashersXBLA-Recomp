@@ -9,6 +9,9 @@ while IFS= read -r -d '' bin; do
   file -b "$bin" | grep -q 'Mach-O' || continue
   echo "Checking Mach-O dependencies: ${bin#"$DIR"/}"
   while IFS= read -r dep; do
+    # otool -L lists a dylib's own install ID as its first entry; it is not
+    # a load dependency. Other binaries referencing that absolute ID still fail.
+    [ "$dep" = "$bin" ] && continue
     case "$dep" in
       /usr/lib/*|/System/Library/*) continue ;;
       @rpath/*|@loader_path/*|@executable_path/*)
