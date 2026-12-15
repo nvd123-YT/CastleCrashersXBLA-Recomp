@@ -145,7 +145,8 @@ jobs:
           esac
           EXE=$(find bundle -name 'castle_crashers*' -type f | head -1)
           chmod +x "$EXE" 2>/dev/null || true
-          set +e; "$EXE" --verify --game="$GITHUB_WORKSPACE/README.md" >/dev/null 2>&1; rc=$?
+          set +e; "$EXE" --verify --game="$GITHUB_WORKSPACE/README.md" >smoke.log 2>&1; rc=$?
+          cat smoke.log || true
           echo "wrong-input exit=$rc (want 2)"; test "$rc" = 2
 
       - name: Smoke check Windows bundle using native PowerShell

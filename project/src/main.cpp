@@ -354,6 +354,15 @@ class CastleCrashersApp : public rex::app::TitleApp {
   }
 };
 
+// One-shot tool paths (--verify/--prepare, wrong-input launch rejection)
+// never Init the SDK app. Returning normally runs the app destructor on
+// Windows, which segfaults when no Init happened (observed in CI: exit 139
+// instead of 2). Flush and exit directly, like a standalone tool would.
+[[noreturn]] void ToolExit(int rc) {
+  std::fflush(nullptr);
+  std::_Exit(rc);
+}
+
 int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
   const LauncherArgs parsed = SplitArgs(args);
   const std::filesystem::path game = parsed.game;
@@ -362,26 +371,26 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
   if (parsed.prepare || parsed.verify) {
     if (game.empty()) {
       std::fprintf(stderr, "error: --prepare needs --game=<path>\n");
-      return 2;
+      ToolExit(2);
     }
     if (parsed.verify) {
       std::string description;
       const int rc = VerifyGameInput(game, description);
       if (rc == 0) std::fprintf(stderr, "OK: %s\n", description.c_str());
-      return rc;
+      ToolExit(rc);
     }
     const std::filesystem::path prepare_data =
         data.empty() ? std::filesystem::path(".") : data;
     for (const std::string& dlc : parsed.dlc) {
-      if (const int rc = InstallDlcPath(prepare_data, dlc)) return rc;
+      if (const int rc = InstallDlcPath(prepare_data, dlc)) ToolExit(rc);
     }
-    return RunPrepare(game, prepare_data);
+    ToolExit(RunPrepare(game, prepare_data));
   }
 
   std::vector<std::string> forwarded = parsed.forwarded;
   if (!game.empty()) {
     std::string description;
-    if (VerifyGameInput(game, description) != 0) return 2;
+    if (VerifyGameInput(game, description) != 0) ToolExit(2);
     forwarded.push_back("--title.game_root=" + game.string());
   }
   if (!parsed.update.empty()) {
@@ -389,7 +398,7 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
   }
   if (!parsed.dlc.empty() && !data.empty()) {
     for (const std::string& dlc : parsed.dlc) {
-      if (const int rc = InstallDlcPath(data, dlc)) return rc;
+      if (const int rc = InstallDlcPath(data, dlc)) ToolExit(rc);
     }
   }
   if (!data.empty()) {
