@@ -35,7 +35,7 @@ while ($queue.Count -gt 0) {
   foreach ($dep in (Get-Dependents $file $tool)) {
     $bundled = Get-ChildItem $Dir -Recurse -File -Filter *.dll | Where-Object { $_.Name.ToLowerInvariant() -eq $dep } | Select-Object -First 1
     if ($bundled) { $queue += $bundled.FullName }
-    elseif ($system -contains $dep -or $dep.StartsWith("api-ms-win-") -or $dep.StartsWith("ext-ms-win-")) { }
+    elseif (($system -contains $dep -or $dep.StartsWith("api-ms-win-") -or $dep.StartsWith("ext-ms-win-") -or (Test-Path (Join-Path "$env:WINDIR\\System32" $dep))) -and $dep -notmatch "^(msvcp|vcruntime|concrt|vcomp).*\\.dll$") { }
     else { Write-Error "AUDIT FAIL: $file requires $dep (not bundled/system)"; $fail = $true }
   }
 }
