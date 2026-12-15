@@ -127,8 +127,8 @@ jobs:
           } else {
             git clone --depth 1 --branch v0.15.0 --recurse-submodules --shallow-submodules https://github.com/rexglue/rexglue-sdk tools/sdk-src
             Push-Location tools/sdk-src
-            cmake --preset win-amd64 -DCMAKE_CXX_FLAGS="-D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR" -DCMAKE_CONFIGURATION_TYPES="Release"
-            cmake --build out/build/win-amd64 --target install --config Release -j 4
+            cmake --preset win-amd64 -DCMAKE_CXX_FLAGS="-D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR"
+            cmake --build out/build/win-amd64 --target install -j 4
             Pop-Location
             New-Item -ItemType Directory -Force "tools/sdk-install" | Out-Null
             Copy-Item "tools/sdk-src/out/install/win-amd64" "tools/sdk-install/win-amd64" -Recurse -Force
