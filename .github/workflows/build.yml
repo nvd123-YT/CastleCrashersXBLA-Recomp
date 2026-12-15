@@ -85,6 +85,13 @@ jobs:
           python3 -m zipfile -e sdk.zip tools/sdk || python -m zipfile -e sdk.zip tools/sdk
           ls tools/sdk/${{ matrix.sdk_dir }}/bin
 
+      - name: Cache Windows SDK-from-source install
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: tools/sdk-install
+          key: sdk-win-v0.15.0-vsclang22
+
       # Windows: build the SDK from source with the runner's VS-bundled
       # Clang 22 + VS2026 STL. The prebuilt SDK DLLs were built on an older
       # runner image; mixing STL generations across the DLL boundary makes
@@ -113,11 +120,19 @@ jobs:
           $vsBin = Split-Path $vsClang.FullName
           $env:PATH = "$vsBin;$env:PATH"  # GITHUB_PATH only affects later steps
           echo "$vsBin" >> $env:GITHUB_PATH
-          git clone --depth 1 --branch v0.15.0 --recurse-submodules --shallow-submodules https://github.com/rexglue/rexglue-sdk tools/sdk-src
-          Push-Location tools/sdk-src
-          cmake --preset win-amd64
-          cmake --build out/build/win-amd64 --target install -j 4
-          Pop-Location
+          if (Test-Path "tools/sdk-install/win-amd64/bin/rexglue.exe") {
+            Write-Host "SDK install from cache - skipping source build"
+            New-Item -ItemType Directory -Force "tools/sdk-src/out/install" | Out-Null
+            Copy-Item "tools/sdk-install/win-amd64" "tools/sdk-src/out/install/win-amd64" -Recurse -Force
+          } else {
+            git clone --depth 1 --branch v0.15.0 --recurse-submodules --shallow-submodules https://github.com/rexglue/rexglue-sdk tools/sdk-src
+            Push-Location tools/sdk-src
+            cmake --preset win-amd64
+            cmake --build out/build/win-amd64 --target install -j 4
+            Pop-Location
+            New-Item -ItemType Directory -Force "tools/sdk-install" | Out-Null
+            Copy-Item "tools/sdk-src/out/install/win-amd64" "tools/sdk-install/win-amd64" -Recurse -Force
+          }
           Get-ChildItem tools/sdk-src/out/install/win-amd64/bin | Select-Object -First 5
 
       - name: Configure (committed generated sources, no XEX needed)
@@ -195,8 +210,12 @@ jobs:
           # $LASTEXITCODE stays empty. Start-Process -Wait is required.
           $p = Start-Process -FilePath $exe.FullName `
             -ArgumentList "--verify", "--game=$env:GITHUB_WORKSPACE\README.md" `
-            -Wait -PassThru -NoNewWindow
+            -Wait -PassThru -NoNewWindow `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\cc-out.txt" `
+            -RedirectStandardError "$env:RUNNER_TEMP\cc-err.txt"
           $rc = $p.ExitCode
+          Write-Host "--stdout--"; if (Test-Path "$env:RUNNER_TEMP\cc-out.txt") { Get-Content "$env:RUNNER_TEMP\cc-out.txt" }
+          Write-Host "--stderr--"; if (Test-Path "$env:RUNNER_TEMP\cc-err.txt") { Get-Content "$env:RUNNER_TEMP\cc-err.txt" }
           Write-Host "wrong-input exit=$rc (want 2)"
           if ($rc -ne 2) { throw "Windows smoke check failed with exit code $rc" }
 

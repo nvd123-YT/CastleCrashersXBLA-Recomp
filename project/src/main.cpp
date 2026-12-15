@@ -364,7 +364,13 @@ class CastleCrashersApp : public rex::app::TitleApp {
 }
 
 int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
+  std::fprintf(stderr, "castle_crashers: entry\n");
+  std::fflush(stderr);
   const LauncherArgs parsed = SplitArgs(args);
+  std::fprintf(stderr, "castle_crashers: args parsed prepare=%d verify=%d game='%s'\n",
+               parsed.prepare ? 1 : 0, parsed.verify ? 1 : 0,
+               parsed.game.c_str());
+  std::fflush(stderr);
   const std::filesystem::path game = parsed.game;
   const std::filesystem::path data = parsed.data;
 
@@ -375,6 +381,8 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
     }
     if (parsed.verify) {
       std::string description;
+      std::fprintf(stderr, "castle_crashers: verifying input\n");
+      std::fflush(stderr);
       const int rc = VerifyGameInput(game, description);
       if (rc == 0) std::fprintf(stderr, "OK: %s\n", description.c_str());
       ToolExit(rc);
