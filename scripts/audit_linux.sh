@@ -5,10 +5,8 @@ DIR="${1:?bundle dir}"
 fail=0
 command -v readelf >/dev/null || { echo "AUDIT FAIL: readelf is required"; exit 1; }
 command -v ldd >/dev/null || { echo "AUDIT FAIL: ldd is required"; exit 1; }
-shopt -s nullglob
-files=("$DIR/castle_crashers" "$DIR/rexglue" "$DIR"/*.so "$DIR"/*.so.*)
+mapfile -d '' files < <(find "$DIR" -type f -print0)
 for f in "${files[@]}"; do
-  [ -f "$f" ] || continue
   readelf -h "$f" >/dev/null 2>&1 || continue
   echo "Checking ELF dependencies: $(basename "$f")"
   out=$(ldd "$f" 2>&1) || { echo "AUDIT FAIL: ldd failed for $f"; echo "$out"; fail=1; continue; }
