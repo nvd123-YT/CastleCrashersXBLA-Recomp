@@ -50,7 +50,7 @@ if [ -f "$SDK_BIN/rexglue.exe" ]; then cp "$SDK_BIN/rexglue.exe" "$STAGE/"; fi
 case "$OS-$ARCH" in
   macos-*)  "$ROOT/scripts/audit_macos.sh" "$STAGE" ;;
   linux-*)  "$ROOT/scripts/audit_linux.sh" "$STAGE" ;;
-  windows-*) "$ROOT/scripts/audit_windows.ps1" "$STAGE" || true ;;
+  windows-*) pwsh -NoProfile -File "$ROOT/scripts/audit_windows.ps1" -Dir "$STAGE" ;;
 esac
 
 mkdir -p "$(dirname "$OUT")"
