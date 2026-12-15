@@ -24,7 +24,7 @@ function Get-Dependents([string]$File, $Tool) {
 $system = @("kernel32.dll","user32.dll","gdi32.dll","advapi32.dll","shell32.dll","ole32.dll","oleaut32.dll","uuid.dll","ws2_32.dll","winmm.dll","version.dll","bcrypt.dll","crypt32.dll","setupapi.dll","dwmapi.dll","imm32.dll","shlwapi.dll","psapi.dll","ntdll.dll","api-ms-win-crt-runtime-l1-1-0.dll","api-ms-win-crt-heap-l1-1-0.dll","api-ms-win-crt-stdio-l1-1-0.dll","api-ms-win-crt-string-l1-1-0.dll","api-ms-win-crt-math-l1-1-0.dll","api-ms-win-crt-locale-l1-1-0.dll","api-ms-win-crt-convert-l1-1-0.dll","api-ms-win-crt-utility-l1-1-0.dll","api-ms-win-crt-time-l1-1-0.dll","api-ms-win-crt-filesystem-l1-1-0.dll","api-ms-win-crt-environment-l1-1-0.dll","api-ms-win-crt-conio-l1-1-0.dll","api-ms-win-crt-process-l1-1-0.dll","api-ms-win-crt-multibyte-l1-1-0.dll","api-ms-win-crt-synch-l1-1-0.dll","bcryptprimitives.dll","normaliz.dll","secur32.dll","wintrust.dll","dxgi.dll","d3d11.dll","d3d12.dll","dxguid.dll","hid.dll","xinput1_4.dll","xinput1_3.dll","xinput9_1_0.dll","mf.dll","mfplat.dll","mfreadwrite.dll","mfuuid.dll","avrt.dll","msacm32.dll","timeapi.dll")
 $tool = Find-Tool
 $queue = @()
-Get-ChildItem $Dir -File | Where-Object { $_.Extension -in @(".exe",".dll") } | ForEach-Object { $queue += $_.FullName }
+Get-ChildItem $Dir -Recurse -File | Where-Object { $_.Extension -in @(".exe",".dll") } | ForEach-Object { $queue += $_.FullName }
 $seen = @{}
 $fail = $false
 while ($queue.Count -gt 0) {
@@ -33,7 +33,7 @@ while ($queue.Count -gt 0) {
   if ($seen.ContainsKey($file)) { continue }
   $seen[$file] = $true
   foreach ($dep in (Get-Dependents $file $tool)) {
-    $bundled = Get-ChildItem $Dir -File -Filter *.dll | Where-Object { $_.Name.ToLowerInvariant() -eq $dep } | Select-Object -First 1
+    $bundled = Get-ChildItem $Dir -Recurse -File -Filter *.dll | Where-Object { $_.Name.ToLowerInvariant() -eq $dep } | Select-Object -First 1
     if ($bundled) { $queue += $bundled.FullName }
     elseif ($system -contains $dep -or $dep.StartsWith("api-ms-win-") -or $dep.StartsWith("ext-ms-win-")) { }
     else { Write-Error "AUDIT FAIL: $file requires $dep (not bundled/system)"; $fail = $true }
