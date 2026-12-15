@@ -1,0 +1,32 @@
+# Castle Crashers (XBLA) Recompiled - default settings profile.
+# Written to {data}/settings.toml by the launcher / RecompLauncher prepare
+# step. Every key here is a ReXGlue setting (https://docs.rexglue.com/reference/cvars/).
+# In-game: ESC = pause menu, F4 = all settings, then "Save & restart".
+
+[ui]
+# Windowed by default. Set fullscreen = true for exclusive-feel fullscreen.
+fullscreen = false
+window_width = 1280
+window_height = 720
+aspect_ratio = "16:9"
+
+[gpu]
+vsync = true
+# Enhanced resolution: draw at 2x the guest resolution (requires restart
+# when changed in-game; the ESC pause menu's Save & restart applies it).
+resolution_scale_x = 2
+resolution_scale_y = 2
+anisotropic_override = 4
+
+[gpu.xenos]
+swap_post_effect = "fxaa"
+
+[hid]
+# Keyboard acts as a gamepad (remap in F4 Settings: hid.keybind_*).
+# Any SDL gamepad/controller works at the same time.
+mnk_mode = true
+mnk_passthrough = true
+vibration = true
+
+[apu]
+gain = 1.0

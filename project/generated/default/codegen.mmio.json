@@ -1,0 +1,115 @@
+{
+  "declared": [],
+  "guarded": [
+    {
+      "access": "write",
+      "address": "0x820C61F8",
+      "function": "0x820C6178",
+      "reason": "eieio"
+    },
+    {
+      "access": "read",
+      "address": "0x820CB068",
+      "function": "0x820CB060",
+      "reason": "offset"
+    },
+    {
+      "access": "write",
+      "address": "0x820CB078",
+      "function": "0x820CB070",
+      "reason": "offset"
+    },
+    {
+      "access": "write",
+      "address": "0x820DAE54",
+      "function": "0x820DADC0",
+      "reason": "offset"
+    },
+    {
+      "access": "write",
+      "address": "0x820DAEEC",
+      "function": "0x820DAE88",
+      "reason": "offset"
+    },
+    {
+      "access": "write",
+      "address": "0x820DB224",
+      "function": "0x820DB138",
+      "reason": "offset"
+    }
+  ],
+  "matched": [
+    {
+      "access": "write",
+      "address": "0x820C0680",
+      "block": "GPU",
+      "function": "0x820C05F0",
+      "target": "0x7FC86110"
+    },
+    {
+      "access": "write",
+      "address": "0x820C0880",
+      "block": "GPU",
+      "function": "0x820C0708",
+      "target": "0x7FC86110"
+    },
+    {
+      "access": "read",
+      "address": "0x820C6158",
+      "block": "GPU",
+      "function": "0x820C60E0",
+      "target": "0x7FC86544"
+    },
+    {
+      "access": "write",
+      "address": "0x820C6738",
+      "block": "GPU",
+      "function": "0x820C65A8",
+      "target": "0x7FC80714"
+    },
+    {
+      "access": "write",
+      "address": "0x820CB908",
+      "block": "GPU",
+      "function": "0x820CB900",
+      "target": "0x7FC83214"
+    },
+    {
+      "access": "write",
+      "address": "0x820CB914",
+      "block": "GPU",
+      "function": "0x820CB900",
+      "target": "0x7FC83408"
+    },
+    {
+      "access": "read",
+      "address": "0x820DA1F4",
+      "block": "APU",
+      "function": "0x820DA1E8",
+      "target": "0x7FEA1800"
+    },
+    {
+      "access": "write",
+      "address": "0x820DAF84",
+      "block": "APU",
+      "function": "0x820DAF20",
+      "target": "0x7FEA1804"
+    },
+    {
+      "access": "write",
+      "address": "0x820DAF98",
+      "block": "APU",
+      "function": "0x820DAF20",
+      "target": "0x7FEA1804"
+    },
+    {
+      "access": "read",
+      "address": "0x820DB01C",
+      "block": "APU",
+      "function": "0x820DAFE8",
+      "target": "0x7FEA1818"
+    }
+  ],
+  "unserved": [],
+  "unsupported": []
+}

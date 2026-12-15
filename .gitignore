@@ -1,0 +1,21 @@
+# User game files - never commit these. You need your own copy.
+game/
+*.xex
+*.pak
+*.xma
+*.xpu
+*.xvu
+*.xpr
+584108B7/
+
+# Downloaded SDKs, reference clones and build output
+tools/sdk/
+reference/
+project/out/
+project/generated/default/codegen.d
+logs/
+dist/
+
+# OS/editor noise
+.DS_Store
+*.swp

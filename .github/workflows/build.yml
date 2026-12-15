@@ -1,0 +1,136 @@
+name: build
+
+# Builds the game on Windows/macOS/Linux from the committed generated sources
+# (CC_SKIP_CODEGEN=ON, no game files needed) and packages flat release bundles.
+# Full local builds with your own XEX are the developer path (docs/BUILDING.md).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "project/**"
+      - "scripts/**"
+      - "config/**"
+      - "recomplauncher.json"
+      - "README.md"
+      - ".github/workflows/build.yml"
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: windows-amd64
+            os: windows-latest
+            preset: win-amd64
+            sdk_asset: rexglue-sdk-0.15.0-win-amd64.zip
+            sdk_dir: win-amd64
+            out_name: castle_crashers-windows-amd64.zip
+          - label: macos-arm64
+            os: macos-latest
+            preset: mac-arm64
+            sdk_asset: rexglue-sdk-0.15.0-mac-arm64.zip
+            sdk_dir: mac-arm64
+            out_name: castle_crashers-macos-arm64.zip
+          - label: linux-amd64
+            os: ubuntu-24.04
+            preset: linux-amd64
+            sdk_asset: rexglue-sdk-0.15.0-linux-amd64.zip
+            sdk_dir: linux-amd64
+            out_name: castle_crashers-linux-amd64.tar.gz
+          - label: linux-arm64
+            os: ubuntu-24.04-arm
+            preset: linux-arm64
+            sdk_asset: rexglue-sdk-0.15.0-linux-arm64.zip
+            sdk_dir: linux-arm64
+            out_name: castle_crashers-linux-arm64.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-20 lld-20 g++-13 libstdc++-13-dev \
+            ninja-build libgtk-3-dev libx11-xcb-dev libxss-dev \
+            libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev \
+            libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            zip unzip
+          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-20 200 || true
+          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-20 200 || true
+
+      - name: Install Windows Clang 22+
+        if: runner.os == 'Windows'
+        run: choco install llvm -y --no-progress; echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
+
+      - name: Download ReXGlue SDK ${{ matrix.sdk_asset }}
+        shell: bash
+        run: |
+          curl -fsSL -o sdk.zip "https://github.com/rexglue/rexglue-sdk/releases/download/v0.15.0/${{ matrix.sdk_asset }}"
+          mkdir -p tools/sdk && unzip -q sdk.zip -d tools/sdk
+          ls tools/sdk/${{ matrix.sdk_dir }}/bin
+
+      - name: Configure (committed generated sources, no XEX needed)
+        shell: bash
+        run: |
+          export PATH="$PWD/tools/sdk/${{ matrix.sdk_dir }}/bin:$PATH"
+          cd project
+          cmake --preset ${{ matrix.preset }} \
+            -DCMAKE_PREFIX_PATH="$PWD/../tools/sdk/${{ matrix.sdk_dir }}" \
+            -DCC_SKIP_CODEGEN=ON
+
+      - name: Build Release
+        shell: bash
+        run: |
+          export PATH="$PWD/tools/sdk/${{ matrix.sdk_dir }}/bin:$PATH"
+          cmake --build project --preset ${{ matrix.preset }}-release -j 4
+
+      - name: Package + audit
+        shell: bash
+        env:
+          REXGLUE_SDK_BIN: ${{ github.workspace }}/tools/sdk/${{ matrix.sdk_dir }}/bin
+        run: |
+          chmod +x scripts/*.sh
+          BUILD_DIR="project/out/build/${{ matrix.preset }}/Release"
+          OSNAME=$(echo "${{ matrix.preset }}" | cut -d- -f1)
+          case "$OSNAME" in win) OSNAME=windows;; mac) OSNAME=macos;; esac
+          ARCH=$(echo "${{ matrix.preset }}" | cut -d- -f2)
+          if [ "$OSNAME" = windows ]; then
+            # package_release.sh is bash; GitHub's git-bash on Windows lacks
+            # shasum/zip niceties, so assemble here and audit with pwsh.
+            STAGE=$(mktemp -d)
+            cp "$BUILD_DIR/castle_crashers.exe" "$STAGE/"
+            cp "$BUILD_DIR"/*.dll "$STAGE/" || true
+            cp -R "$BUILD_DIR/vulkan" "$STAGE/" 2>/dev/null || true
+            touch "$STAGE/gamecontrollerdb.txt"
+            cp recomplauncher.json config/settings.toml README.md "$STAGE/"
+            mkdir -p "$STAGE/tools" "$STAGE/docs"
+            cp scripts/extract_game.py scripts/verify_input.py "$STAGE/tools/"
+            cp docs/ONLINE.md docs/FEATURES.md docs/BUILDING.md "$STAGE/docs/"
+            cp "$REXGLUE_SDK_BIN/rexglue.exe" "$STAGE/" || true
+            pwsh scripts/audit_windows.ps1 -Dir "$STAGE"
+            (cd "$STAGE" && zip -qr "$GITHUB_WORKSPACE/${{ matrix.out_name }}" .)
+          else
+            scripts/package_release.sh "$BUILD_DIR" "$OSNAME" "$ARCH" "${{ matrix.out_name }}"
+          fi
+          ls -lh "${{ matrix.out_name }}"
+
+      - name: Smoke check (--verify rejects wrong input with exit 2)
+        shell: bash
+        run: |
+          mkdir -p /tmp/cc-smoke && cd /tmp/cc-smoke
+          unzip -q "$GITHUB_WORKSPACE/${{ matrix.out_name }}" -d bundle 2>/dev/null || tar -xzf "$GITHUB_WORKSPACE/${{ matrix.out_name }}"
+          EXE=$(find bundle -name 'castle_crashers*' -type f | head -1)
+          chmod +x "$EXE" 2>/dev/null || true
+          set +e; "$EXE" --verify --game="$GITHUB_WORKSPACE/README.md" >/dev/null 2>&1; rc=$?
+          echo "wrong-input exit=$rc (want 2)"; test "$rc" = 2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}
+          path: ${{ matrix.out_name }}
+          if-no-files-found: error
