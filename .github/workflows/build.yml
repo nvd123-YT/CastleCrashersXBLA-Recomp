@@ -137,7 +137,7 @@ jobs:
         run: |
           mkdir -p /tmp/cc-smoke/bundle && cd /tmp/cc-smoke
           case "${{ matrix.out_name }}" in
-            *.zip) unzip -q "$GITHUB_WORKSPACE/${{ matrix.out_name }}" -d bundle ;;
+            *.zip) python3 -m zipfile -e "$GITHUB_WORKSPACE/${{ matrix.out_name }}" bundle || python -m zipfile -e "$GITHUB_WORKSPACE/${{ matrix.out_name }}" bundle ;;
             *) tar -xzf "$GITHUB_WORKSPACE/${{ matrix.out_name }}" -C bundle ;;
           esac
           EXE=$(find bundle -name 'castle_crashers*' -type f | head -1)
