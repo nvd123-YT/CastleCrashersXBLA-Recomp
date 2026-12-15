@@ -49,11 +49,12 @@ set(CASTLECRASHERS_HOST_SOURCES src/castle_crashers_hooks.cpp src/pause_menu.cpp
 add_library(castle_crashers_common OBJECT ${CASTLECRASHERS_HOST_SOURCES})
 rexglue_setup_host_library(castle_crashers_common)
 
-if (WIN32)
-  add_executable(castle_crashers WIN32 src/main.cpp)
-else ()
-  add_executable(castle_crashers src/main.cpp)
-endif ()
+# Console subsystem on Windows too (not WIN32/GUI): the SDK entry macro
+# defines both main() and wWinMain(); the GUI entry path dies instantly
+# (0xC0000005) before any output in CI, while plain main(argc, argv) is
+# the path that works on macOS/Linux. The game window is created by SDL
+# either way; the console just carries the log.
+add_executable(castle_crashers src/main.cpp)
 
 rexglue_setup_target(castle_crashers)
 target_link_libraries(castle_crashers PRIVATE castle_crashers_common)
