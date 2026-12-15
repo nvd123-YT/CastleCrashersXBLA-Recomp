@@ -13,6 +13,21 @@ New-Item -ItemType Directory -Force $Stage | Out-Null
 try {
   Copy-Item "$BuildDir\castle_crashers.exe" $Stage
   Copy-Item "$BuildDir\*.dll" $Stage -ErrorAction SilentlyContinue
+  # Bundle the VC++ runtime explicitly: several SDK DLLs import
+  # msvcp140_atomic_wait.dll etc., which a clean Windows install without
+  # the VC++ redistributable does not have (caught by audit_windows).
+  $RuntimeDlls = @("msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll",
+    "msvcp140_atomic_wait.dll", "vcruntime140.dll", "vcruntime140_1.dll",
+    "vcruntime140_threads.dll", "concrt140.dll")
+  $RedistDir = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending | Select-Object -First 1
+  foreach ($dll in $RuntimeDlls) {
+    $src = $null
+    if ($RedistDir -and (Test-Path "$($RedistDir.FullName)\$dll")) { $src = "$($RedistDir.FullName)\$dll" }
+    elseif (Test-Path "$env:WINDIR\System32\$dll") { $src = "$env:WINDIR\System32\$dll" }
+    if ($src) { Copy-Item $src $Stage -Force }
+    else { Write-Host "WARNING: runtime DLL not found anywhere: $dll" }
+  }
   if (Test-Path "$BuildDir\vulkan") { Copy-Item "$BuildDir\vulkan" $Stage -Recurse }
   New-Item -ItemType File -Force "$Stage\gamecontrollerdb.txt" | Out-Null
   Copy-Item "$Root\recomplauncher.json" "$Stage"
