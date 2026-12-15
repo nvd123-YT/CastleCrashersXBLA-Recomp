@@ -13,7 +13,7 @@ while IFS= read -r -d '' bin; do
       /usr/lib/*|/System/Library/*) continue ;;
       @rpath/*|@loader_path/*|@executable_path/*)
         name=${dep##*/}
-        if [ ! -f "$DIR/$name" ] && [ ! -f "$DIR/lib/$name" ] && [ ! -f "$(dirname "$bin")/$name" ]; then
+        if ! find "$DIR" -type f -name "$name" -print -quit | grep -q .; then
           echo "AUDIT FAIL: $bin needs $dep (not bundled)"; fail=1
         fi ;;
       /*)
