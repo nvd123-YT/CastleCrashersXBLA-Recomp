@@ -90,7 +90,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: tools/sdk-install
-          key: sdk-win-v0.15.0-vsclang22-nocmutex
+          key: sdk-win-v0.15.0-vsclang22
 
       # Windows: build the SDK from source with the runner's VS-bundled
       # Clang 22 + VS2026 STL. The prebuilt SDK DLLs were built on an older
@@ -127,7 +127,7 @@ jobs:
           } else {
             git clone --depth 1 --branch v0.15.0 --recurse-submodules --shallow-submodules https://github.com/rexglue/rexglue-sdk tools/sdk-src
             Push-Location tools/sdk-src
-            cmake --preset win-amd64 -DCMAKE_CXX_FLAGS="-D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR"
+            cmake --preset win-amd64
             cmake --build out/build/win-amd64 --target install -j 4
             Pop-Location
             New-Item -ItemType Directory -Force "tools/sdk-install" | Out-Null

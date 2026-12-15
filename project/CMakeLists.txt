@@ -5,15 +5,11 @@
 cmake_minimum_required(VERSION 3.25)
 project(castle_crashers LANGUAGES CXX)
 
-# MSVC STL mutex ABI hazard: with VS2026-era headers std::mutex is
-# constexpr-constructed and assumes the matching msvcp140.dll layout;
-# loading an older redist msvcp140 makes mtx_do_lock access-violate on
-# the first lock (observed in CI: rexapp g_state_mutex). The classic
-# constructor is ABI-compatible across redist versions - use it on
-# Windows for both this project and the SDK-from-source CI build.
-if (WIN32)
-  add_compile_definitions(_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
-endif ()
+# NOTE: do NOT define _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR here or for the
+# SDK build - SDK sources use constinit mutexes that require the constexpr
+# constructor. The Windows mutex ABI rule is instead: headers, SDK build
+# and the bundled msvcp140.dll must all be the same MSVC generation
+# (packager selects the newest redist dir - see scripts/package_windows.ps1).
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
