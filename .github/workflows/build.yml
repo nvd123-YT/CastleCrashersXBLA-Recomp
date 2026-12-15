@@ -65,7 +65,15 @@ jobs:
 
       - name: Install Windows Clang 22+
         if: runner.os == 'Windows'
-        run: choco install llvm -y --no-progress; echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
+        # The runner's preinstalled LLVM is 20.x; VS2026's STL rejects it
+        # ("STL1000: Unexpected compiler version, expected Clang 22 or
+        # newer"). Chocolatey also lags at 20.1.8, so install LLVM 22.1.8
+        # from llvm-project releases (same install dir).
+        run: |
+          Invoke-WebRequest -Uri https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe -OutFile $env:TEMP\llvm22.exe
+          Start-Process -FilePath $env:TEMP\llvm22.exe -ArgumentList '/S' -Wait
+          & "C:\Program Files\LLVM\bin\clang++.exe" --version
+          echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
 
       - name: Download ReXGlue SDK ${{ matrix.sdk_asset }}
         shell: bash
@@ -124,8 +132,11 @@ jobs:
       - name: Smoke check (--verify rejects wrong input with exit 2)
         shell: bash
         run: |
-          mkdir -p /tmp/cc-smoke && cd /tmp/cc-smoke
-          unzip -q "$GITHUB_WORKSPACE/${{ matrix.out_name }}" -d bundle 2>/dev/null || tar -xzf "$GITHUB_WORKSPACE/${{ matrix.out_name }}"
+          mkdir -p /tmp/cc-smoke/bundle && cd /tmp/cc-smoke
+          case "${{ matrix.out_name }}" in
+            *.zip) unzip -q "$GITHUB_WORKSPACE/${{ matrix.out_name }}" -d bundle ;;
+            *) tar -xzf "$GITHUB_WORKSPACE/${{ matrix.out_name }}" -C bundle ;;
+          esac
           EXE=$(find bundle -name 'castle_crashers*' -type f | head -1)
           chmod +x "$EXE" 2>/dev/null || true
           set +e; "$EXE" --verify --game="$GITHUB_WORKSPACE/README.md" >/dev/null 2>&1; rc=$?
