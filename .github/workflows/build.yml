@@ -165,6 +165,20 @@ jobs:
             -Wait -PassThru -NoNewWindow
           $rc = $p.ExitCode
           Write-Host "wrong-input exit=$rc (want 2)"
+          # DIAGNOSTIC (temporary): isolate startup crash - SDK tool control.
+          $rex = Get-ChildItem $bundle -Recurse -File -Filter "rexglue.exe" | Select-Object -First 1
+          if ($rex) {
+            $rp = Start-Process -FilePath $rex.FullName -ArgumentList "--version" -Wait -PassThru -NoNewWindow
+            Write-Host "DIAG rexglue --version exit=$($rp.ExitCode)"
+          }
+          $p2 = Start-Process -FilePath $exe.FullName `
+            -ArgumentList "--verify", "--game=$env:GITHUB_WORKSPACE\README.md" `
+            -Wait -PassThru -NoNewWindow `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\cc-out.txt" `
+            -RedirectStandardError "$env:RUNNER_TEMP\cc-err.txt"
+          Write-Host "DIAG second run exit=$($p2.ExitCode)"
+          if (Test-Path "$env:RUNNER_TEMP\cc-out.txt") { Write-Host "--stdout--"; Get-Content "$env:RUNNER_TEMP\cc-out.txt" }
+          if (Test-Path "$env:RUNNER_TEMP\cc-err.txt") { Write-Host "--stderr--"; Get-Content "$env:RUNNER_TEMP\cc-err.txt" }
           if ($rc -ne 2) { throw "Windows smoke check failed with exit code $rc" }
 
       - uses: actions/upload-artifact@v4
