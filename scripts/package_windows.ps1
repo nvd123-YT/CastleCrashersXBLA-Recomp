@@ -45,7 +45,11 @@ try {
   Copy-Item "$RepoRoot\scripts\extract_game.py" "$Stage\tools"
   Copy-Item "$RepoRoot\scripts\verify_input.py" "$Stage\tools"
   Copy-Item -Path @("$RepoRoot\docs\ONLINE.md","$RepoRoot\docs\FEATURES.md","$RepoRoot\docs\BUILDING.md","$RepoRoot\docs\DLC-UPDATE.md") -Destination "$Stage\docs"
-  if (Test-Path "$SdkBin\rexglue.exe") { Copy-Item "$SdkBin\rexglue.exe" "$Stage" }
+  # rexglue.exe can import SDK-owned DLLs; ship the SDK bin runtime beside it.
+  if (Test-Path $SdkBin) {
+    Get-ChildItem $SdkBin -Filter *.dll -File -ErrorAction SilentlyContinue | Copy-Item -Destination $Stage -Force
+  }
+  if (Test-Path "$SdkBin\rexglue.exe") { Copy-Item "$SdkBin\rexglue.exe" "$Stage" -Force }
   & "$RepoRoot\scripts\audit_windows.ps1" -Dir $Stage
   if ($LASTEXITCODE -ne 0) { throw "audit_windows failed" }
   if (Test-Path $Out) { Remove-Item $Out }
