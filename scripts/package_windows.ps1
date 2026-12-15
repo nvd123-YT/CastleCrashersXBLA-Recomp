@@ -13,7 +13,7 @@ try {
   if (!(Test-Path $exe)) { throw "Missing game executable: $exe" }
   Copy-Item $exe $Stage
   Get-ChildItem $BuildDir -Filter *.dll -File -ErrorAction SilentlyContinue | Copy-Item -Destination $Stage
-  $runtimeDlls = @("msvcp140.dll","msvcp140_1.dll","msvcp140_2.dll","msvcp140_atomic_wait.dll","vcruntime140.dll","vcruntime140_1.dll","concrt140.dll")
+  $runtimeDlls = @("msvcp140.dll","msvcp140_1.dll","msvcp140_2.dll","msvcp140_atomic_wait.dll","vcruntime140.dll","vcruntime140_1.dll","vcruntime140_threads.dll","concrt140.dll")
   $roots = @()
   if ($env:VCToolsRedistDir -and (Test-Path $env:VCToolsRedistDir)) { $roots += $env:VCToolsRedistDir }
   $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
