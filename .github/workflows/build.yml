@@ -135,6 +135,7 @@ jobs:
           ls -lh "${{ matrix.out_name }}"
 
       - name: Smoke check (--verify rejects wrong input with exit 2)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           mkdir -p /tmp/cc-smoke/bundle && cd /tmp/cc-smoke
@@ -146,6 +147,20 @@ jobs:
           chmod +x "$EXE" 2>/dev/null || true
           set +e; "$EXE" --verify --game="$GITHUB_WORKSPACE/README.md" >/dev/null 2>&1; rc=$?
           echo "wrong-input exit=$rc (want 2)"; test "$rc" = 2
+
+      - name: Smoke check Windows bundle using native PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bundle = Join-Path $env:RUNNER_TEMP "cc-smoke-bundle"
+          if (Test-Path $bundle) { Remove-Item $bundle -Recurse -Force }
+          Expand-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "${{ matrix.out_name }}") -DestinationPath $bundle -Force
+          $exe = Get-ChildItem $bundle -Recurse -File -Filter "castle_crashers.exe" | Select-Object -First 1
+          if (-not $exe) { throw "castle_crashers.exe missing from archive" }
+          & $exe.FullName --verify "--game=$env:GITHUB_WORKSPACE\README.md"
+          $rc = $LASTEXITCODE
+          Write-Host "wrong-input exit=$rc (want 2)"
+          if ($rc -ne 2) { throw "Windows smoke check failed with exit code $rc" }
 
       - uses: actions/upload-artifact@v4
         with:
