@@ -24,9 +24,13 @@ try {
   $redist = $null
   foreach ($root in ($roots | Select-Object -Unique)) {
     if (Test-Path $root) {
+      # Newest redist first: enumeration order is arbitrary and picking an
+      # older MSVC redist than the build headers breaks the std::mutex ABI
+      # (mtx_do_lock AV). Sort version dirs descending (14.52 > 14.44 ...).
       $redist = Get-ChildItem $root -Recurse -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -like "Microsoft.VC*.CRT" -and $_.FullName -match "[\\/]x64[\\/]" } |
         Where-Object { (Test-Path (Join-Path $_.FullName "vcruntime140.dll")) -and (Test-Path (Join-Path $_.FullName "msvcp140.dll")) } |
+        Sort-Object FullName -Descending |
         Select-Object -First 1
       if ($redist) { break }
     }
