@@ -21,7 +21,7 @@ try {
   New-Item -ItemType Directory -Force "$Stage\tools", "$Stage\docs" | Out-Null
   Copy-Item "$Root\scripts\extract_game.py" "$Stage\tools"
   Copy-Item "$Root\scripts\verify_input.py" "$Stage\tools"
-  Copy-Item "$Root\docs\ONLINE.md" "$Root\docs\FEATURES.md" "$Root\docs\BUILDING.md" "$Root\docs\DLC-UPDATE.md" "$Stage\docs"
+  Copy-Item -Path @("$Root\docs\ONLINE.md", "$Root\docs\FEATURES.md", "$Root\docs\BUILDING.md", "$Root\docs\DLC-UPDATE.md") -Destination "$Stage\docs"
   # rexglue CLI at the bundle root, next to the DLLs it loads.
   if (Test-Path "$SdkBin\rexglue.exe") { Copy-Item "$SdkBin\rexglue.exe" "$Stage" }
   & "$Root\scripts\audit_windows.ps1" -Dir $Stage
