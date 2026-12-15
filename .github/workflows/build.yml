@@ -76,17 +76,16 @@ jobs:
           sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-20 200 || true
           sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-20 200 || true
 
-      - name: Install Windows Clang 22+
+      - name: Windows compiler is the runner's stock clang
         if: runner.os == 'Windows'
-        # The runner's preinstalled LLVM is 20.x; VS2026's STL rejects it
-        # ("STL1000: Unexpected compiler version, expected Clang 22 or
-        # newer"). Chocolatey also lags at 20.1.8, so install LLVM 22.1.8
-        # from llvm-project releases (same install dir).
+        # Do NOT install another LLVM: the prebuilt SDK DLLs were built with
+        # the windows-latest runner's clang + VS STL (as in rexglue-sdk's
+        # own _build-platform workflow). A separately downloaded LLVM
+        # (20.x via chocolatey, or 22.1.8) mismatches that STL ABI and the
+        # exe dies with 0xC0000005 before main, or hits STL1000.
         run: |
-          Invoke-WebRequest -Uri https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe -OutFile $env:TEMP\llvm22.exe
-          Start-Process -FilePath $env:TEMP\llvm22.exe -ArgumentList '/S' -Wait
-          & "C:\Program Files\LLVM\bin\clang++.exe" --version
-          echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
+          clang++ --version
+          (Get-Command clang++).Source
 
       - name: Download ReXGlue SDK ${{ matrix.sdk_asset }}
         shell: bash
