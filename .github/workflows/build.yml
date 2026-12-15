@@ -93,8 +93,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $vsClang = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\Llvm\bin\clang++.exe" | Select-Object -First 1
-          if (-not $vsClang) { throw "VS-bundled clang++ not found" }
+          $vsClang = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Recurse -Filter "clang++.exe" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*Llvm*" } | Select-Object -First 1
+          if (-not $vsClang) {
+            $vsClang = Get-ChildItem "C:\Program Files\Microsoft Visual Studio" -Recurse -Filter "clang.exe" -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -like "*Llvm*" } | Select-Object -First 1
+          }
+          if (-not $vsClang) { throw "VS-bundled clang not found" }
+          Write-Host "VS clang: $($vsClang.FullName)"
           $vsBin = Split-Path $vsClang.FullName
           & $vsClang.FullName --version
           echo "$vsBin" >> $env:GITHUB_PATH
