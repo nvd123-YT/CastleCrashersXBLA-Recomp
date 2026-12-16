@@ -49,7 +49,7 @@ else ()
 endif ()
 
 # Host sources. src/main.cpp stays on the executable.
-set(CASTLECRASHERS_HOST_SOURCES src/castle_crashers_hooks.cpp src/pause_menu.cpp src/launcher.cpp)
+set(CASTLECRASHERS_HOST_SOURCES src/castle_crashers_hooks.cpp src/pause_menu.cpp src/launcher.cpp src/netplay_hooks.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
 add_library(castle_crashers_common OBJECT ${CASTLECRASHERS_HOST_SOURCES})

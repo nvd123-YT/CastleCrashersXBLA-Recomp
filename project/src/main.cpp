@@ -295,6 +295,22 @@ LauncherArgs SplitArgs(const rex::CLIArgList& args) {
 
 }  // namespace
 
+// Online foundation settings (see docs/ONLINE.md). The rendezvous client
+// itself is the next step; this registers the configuration surface now:
+// [netplay] in settings.toml, F4 overlay, REX_NETPLAY_* env vars, or
+// --netplay.rendezvous_url=... on the command line.
+class NetplaySettings : public rex::SettingOwner {
+ public:
+  NetplaySettings() : SettingOwner("netplay") {}
+
+  REX_SETTING(bool, enabled, false,
+              "Enable online play via the rendezvous service");
+  REX_SETTING(std::string, rendezvous_url, "",
+              "Rendezvous service base URL (empty = LAN/direct only)");
+  REX_SETTING(std::string, player_name, "Player",
+              "Display name announced to sessions");
+};
+
 class CastleCrashersApp : public rex::app::TitleApp {
  public:
   CastleCrashersApp() : TitleApp("castle_crashers", GetRecompiledModule()) {}
@@ -304,6 +320,8 @@ class CastleCrashersApp : public rex::app::TitleApp {
   // better filtering. The config file, environment and command line all
   // override these (see docs/INPUT.md and config/settings.toml).
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
+    auto registered = settings.Register(netplay_);
+    (void)registered;
     const auto set = [&settings](const char* name, const char* value) {
       auto result = settings.SetText(rex::SettingLayer::kTitle, name, value);
       (void)result;  // a later-registered setting keeps its value either way
@@ -330,6 +348,9 @@ class CastleCrashersApp : public rex::app::TitleApp {
     set("kernel.license_mask", "4294967295");
     return rex::Ok();
   }
+
+ private:
+  NetplaySettings netplay_;
 
   rex::Result<void> OnInit() override {
     rex::Result<void> result = rex::app::TitleApp::OnInit();
@@ -436,6 +457,17 @@ int GameMain(CastleCrashersApp& app, const rex::CLIArgList& args) {
     forwarded.push_back("--app.config_file=" +
                         (data_dir / "settings.toml").string());
     forwarded.push_back("--app.log_root=" + (data_dir / "logs").string());
+  }
+
+  if (const char* env_url = std::getenv("CC_RENDEZVOUS_URL")) {
+    bool explicit_url = false;
+    for (const std::string& token : forwarded) {
+      if (token.starts_with("--netplay.rendezvous_url")) explicit_url = true;
+    }
+    if (!explicit_url && env_url[0] != '\0') {
+      forwarded.push_back(std::string("--netplay.rendezvous_url=") + env_url);
+      forwarded.push_back("--netplay.enabled=true");
+    }
   }
 
   const rex::CLIArgList forwarded_args =

@@ -98,6 +98,31 @@ lobby, heartbeats) — which is tiny and ephemeral:
 
 So: pre-host discovery for one-click internet play; never host gameplay.
 
+## Implementation status (1.2 foundation, measured in-game)
+
+Traced live on macOS (guest → LIVE Game → Create Match):
+
+1. **Sign-in gate** — bypassed (`sub_82053C70` r7 cleared, `sub_820B5A00`
+   wrapper reports Live). Without this the tab stops at the sign-in blade.
+2. **Privilege gate** — bypassed (`sub_820B5A10` helper forced allowed;
+   privileges 254/252 were returning error `0x4DD`). Without this:
+   "this gamer profile does not have multiplayer privileges".
+3. **LIVE init** (`sub_8213BC30`) then succeeds; session natives are
+   AS-dispatched: `ShowSignInScreen` 157, `IsLocalPlayerInSession` 162,
+   `IsPlayerSignedIn` 163, `JoinSession` 165, `LeaveSession` 166,
+   `StartSession` 167, `EndSession` 168.
+4. **Create Match** reaches `XGISessionCreate` → `XGISessionJoinLocal` →
+   QoS listen (handle returned), then the SDK's XGI router logs
+   `Unimplemented XGI message app=FB msg=000B0013` and the guest deletes
+   the session ("game cancelled"). **This SDK gap is the next blocker** —
+   it needs an SDK-level fix (implement message `0x000B0013` in rexxam's
+   XGI handling) or a guest-middleware intercept at `StartSession`.
+
+Included in 1.2: the hooks above (LIVE tab fully navigable: Quick Match
+search works and correctly finds no sessions yet), the rendezvous server
+(`server/`), and `[netplay]` settings. Not yet: session transport
+(Create/Join completing against a rendezvous peer).
+
 ## Plan (recomp ↔ recomp)
 
 1. **Instrument first.** Log every XAM/XNet export the title calls during
