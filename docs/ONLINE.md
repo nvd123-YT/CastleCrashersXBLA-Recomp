@@ -26,8 +26,18 @@ Xbox Live servers, using dummy accounts if needed?
   self-hostable Xenia-WebServices REST API) and on LANs.
 - **System Link / XLink Kai:** only helps titles with a System Link mode.
   Castle Crashers on 360 exposes Xbox LIVE sessions, not System Link, so a
-  Kai tunnel has nothing in the original game to tunnel. (The existing
-  Castle-Crashers-X original-Xbox port removed online play entirely.)
+  Kai tunnel has nothing in the original game to tunnel. Checked directly
+  (2026-12-16): Castle Crashers is **not** in XLink Kai's verified
+  216-title Xbox 360 System Link list, and the Switch remaster's LAN mode
+  is listed as not working over Kai. (The existing Castle-Crashers-X
+  original-Xbox port removed online play entirely.)
+- **Fan rendezvous that exists today:** Xenia Netplay's public
+  Xenia-WebServices instance lists live sessions publicly and the protocol
+  is self-hostable by anyone — a future recomp netplay shim could adopt
+  the same public rendezvous for discovery (players host nothing), with
+  direct-IP/VPN/LAN as serverless fallbacks. Caveat: the public instance
+  is a demo-grade fan host; treat it as a convenience discovery layer,
+  never as required infrastructure.
 
 ## Are the official servers even up?
 
