@@ -18,17 +18,53 @@ STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 
 EXE="castle_crashers"
 [ "$OS" = windows ] && EXE="castle_crashers.exe"
-cp "$BUILD_DIR/$EXE" "$STAGE/"
-case "$OS" in
-  windows) cp "$BUILD_DIR"/*.dll "$STAGE/" 2>/dev/null || true ;;
-  macos)   cp "$BUILD_DIR"/*.dylib "$STAGE/" ;;
-  linux)   cp "$BUILD_DIR"/*.so* "$STAGE/" 2>/dev/null || true ;;
-esac
-[ -d "$BUILD_DIR/vulkan" ] && cp -R "$BUILD_DIR/vulkan" "$STAGE/"
-# SDL controller mappings (kills the gamecontrollerdb.txt warning).
-touch "$STAGE/gamecontrollerdb.txt"
+EXE_REL="$EXE"
+if [ "$OS" = macos ]; then
+  # macOS ships as CastleCrashers.app (RecompLauncher runs the program its
+  # Info.plist names); libraries live beside the exe in Contents/MacOS so
+  # the SDK's @executable_path rpaths resolve unchanged.
+  APP="$STAGE/CastleCrashers.app"
+  MACOS_DIR="$APP/Contents/MacOS"
+  mkdir -p "$MACOS_DIR"
+  cp "$BUILD_DIR/$EXE" "$MACOS_DIR/"
+  cp "$BUILD_DIR"/*.dylib "$MACOS_DIR/"
+  [ -d "$BUILD_DIR/vulkan" ] && cp -R "$BUILD_DIR/vulkan" "$MACOS_DIR/"
+  touch "$MACOS_DIR/gamecontrollerdb.txt"
+  EXE_REL="CastleCrashers.app/Contents/MacOS/$EXE"
+  cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>castle_crashers</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.github.nvd123yt.castlecrashersxblarecomp</string>
+  <key>CFBundleName</key>
+  <string>Castle Crashers Recompiled</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.1.0</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>13.3</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+</dict>
+</plist>
+PLIST
+else
+  cp "$BUILD_DIR/$EXE" "$STAGE/"
+  case "$OS" in
+    windows) cp "$BUILD_DIR"/*.dll "$STAGE/" 2>/dev/null || true ;;
+    linux)   cp "$BUILD_DIR"/*.so* "$STAGE/" 2>/dev/null || true ;;
+  esac
+  [ -d "$BUILD_DIR/vulkan" ] && cp -R "$BUILD_DIR/vulkan" "$STAGE/"
+  # SDL controller mappings (kills the gamecontrollerdb.txt warning).
+  touch "$STAGE/gamecontrollerdb.txt"
+fi
 cp "$ROOT/recomplauncher.json" "$STAGE/"
-cp "$ROOT/config/settings.toml" "$STAGE/"
+# NOTE: no settings.toml in the bundle root - it would replace the player's
+# on every update (RecompLauncher guide). Defaults are written on first
+# start by the launcher/prepare step into {data}/settings.toml instead.
 cp "$ROOT/README.md" "$STAGE/"
 mkdir -p "$STAGE/tools" "$STAGE/docs"
 cp "$ROOT/scripts/extract_game.py" "$ROOT/scripts/verify_input.py" "$STAGE/tools/"
@@ -37,19 +73,19 @@ cp "$ROOT/docs/ONLINE.md" "$ROOT/docs/FEATURES.md" "$ROOT/docs/BUILDING.md" "$RO
 # libraries: its rpath ($ORIGIN/../lib in the SDK layout) only resolves
 # there. Putting it in tools/ breaks loading on macOS/Linux (measured).
 SDK_BIN="${REXGLUE_SDK_BIN:-}"
-if [ -n "$SDK_BIN" ] && [ -f "$SDK_BIN/rexglue" ]; then cp "$SDK_BIN/rexglue" "$STAGE/"; fi
-if [ -f "$SDK_BIN/rexglue.exe" ]; then cp "$SDK_BIN/rexglue.exe" "$STAGE/"; fi
+REX_DEST="$STAGE"
+[ "$OS" = macos ] && REX_DEST="$MACOS_DIR"
+if [ -n "$SDK_BIN" ] && [ -f "$SDK_BIN/rexglue" ]; then cp "$SDK_BIN/rexglue" "$REX_DEST/"; fi
+if [ -f "$SDK_BIN/rexglue.exe" ]; then cp "$SDK_BIN/rexglue.exe" "$REX_DEST/"; fi
 # CI extracts the SDK zip with python zipfile, which strips exec bits -
 # restore them or the launcher's Extract step fails with EACCES.
-chmod +x "$STAGE/castle_crashers" "$STAGE/rexglue" 2>/dev/null || true
-chmod +x "$STAGE"/*.dylib "$STAGE"/vulkan/lib/*.dylib 2>/dev/null || true
-chmod +x "$STAGE"/*.so* 2>/dev/null || true
+find "$STAGE" \( -name castle_crashers -o -name rexglue -o -name '*.dylib' -o -name '*.so*' \) -type f -exec chmod +x {} + 2>/dev/null || true
 
 # BUILD-INFO: bundle inventory + hashes (claims must cite this, not memory).
 (
   cd "$STAGE"
   { echo "os=$OS arch=$ARCH built=$(date -u +%FT%TZ)"; find . -type f | sort; } > BUILD-INFO.txt
-  shasum -a 256 "$EXE" >> BUILD-INFO.txt 2>/dev/null || sha256sum "$EXE" >> BUILD-INFO.txt
+  shasum -a 256 "$EXE_REL" >> BUILD-INFO.txt 2>/dev/null || sha256sum "$EXE_REL" >> BUILD-INFO.txt
 )
 
 case "$OS-$ARCH" in

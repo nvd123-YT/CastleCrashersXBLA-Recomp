@@ -6,8 +6,8 @@
   "start": {
     "program": [
       "castle_crashers.exe",
-      "castle_crashers",
-      "CastleCrashers.app/Contents/MacOS/castle_crashers"
+      "CastleCrashers.app",
+      "castle_crashers"
     ],
     "args": [
       "--game={input:game}",
@@ -19,8 +19,8 @@
   "prepare": {
     "program": [
       "castle_crashers.exe",
-      "castle_crashers",
-      "CastleCrashers.app/Contents/MacOS/castle_crashers"
+      "CastleCrashers.app",
+      "castle_crashers"
     ],
     "args": [
       "--prepare",

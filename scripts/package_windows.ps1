@@ -43,7 +43,8 @@ try {
   if (Test-Path "$BuildDir\vulkan") { Copy-Item "$BuildDir\vulkan" $Stage -Recurse }
   New-Item -ItemType File -Force "$Stage\gamecontrollerdb.txt" | Out-Null
   Copy-Item "$RepoRoot\recomplauncher.json" "$Stage"
-  Copy-Item "$RepoRoot\config\settings.toml" "$Stage"
+  # No settings.toml in bundle root: it would replace the player's on every
+  # update. Defaults are written on first start / by config.new instead.
   Copy-Item "$RepoRoot\README.md" "$Stage"
   New-Item -ItemType Directory -Force "$Stage\tools", "$Stage\docs" | Out-Null
   Copy-Item "$RepoRoot\scripts\extract_game.py" "$Stage\tools"

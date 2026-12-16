@@ -10,7 +10,9 @@ It contains **no game code or assets**. You bring your own copy of the game.
 ## Playing
 
 1. Download the package for your OS from [Releases](https://github.com/nvd123-YT/CastleCrashersXBLA-Recomp/releases)
-   (Windows `castle_crashers.exe`, macOS `castle_crashers`/`CastleCrashers.app`, Linux `castle_crashers`).
+   (`CastleCrashersXBLA-Recomp-v1.1.0-Windows-x64.zip`,
+   `CastleCrashersXBLA-Recomp-v1.1.0-macos-arm64.zip` — contains `CastleCrashers.app`,
+   `CastleCrashersXBLA-Recomp-v1.1.0-Linux-x64.tar.gz` / `-Linux-arm64.tar.gz`).
    Every runtime library (ReXGlue, SDL3, Vulkan/MoltenVK) is bundled in the download — nothing to install.
 2. Point it at your own game files, either way:
    - the original **LIVE package file** (the single extensionless file from

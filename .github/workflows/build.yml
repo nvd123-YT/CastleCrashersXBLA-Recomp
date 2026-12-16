@@ -31,7 +31,7 @@ jobs:
             preset: win-amd64
             sdk_asset: rexglue-sdk-0.15.0-win-amd64.zip
             sdk_dir: win-amd64
-            out_name: castle_crashers-windows-amd64.zip
+            out_name: CastleCrashersXBLA-Recomp-v1.1.0-Windows-x64.zip
           - label: macos-arm64
             # macos-latest (26) arm64 runners sat queued for hours across
             # many runs while windows/linux passed; macos-15 (arm64) has
@@ -40,19 +40,19 @@ jobs:
             preset: mac-arm64
             sdk_asset: rexglue-sdk-0.15.0-mac-arm64.zip
             sdk_dir: mac-arm64
-            out_name: castle_crashers-macos-arm64.zip
+            out_name: CastleCrashersXBLA-Recomp-v1.1.0-macos-arm64.zip
           - label: linux-amd64
             os: ubuntu-24.04
             preset: linux-amd64
             sdk_asset: rexglue-sdk-0.15.0-linux-amd64.zip
             sdk_dir: linux-amd64
-            out_name: castle_crashers-linux-amd64.tar.gz
+            out_name: CastleCrashersXBLA-Recomp-v1.1.0-Linux-x64.tar.gz
           - label: linux-arm64
             os: ubuntu-24.04-arm
             preset: linux-arm64
             sdk_asset: rexglue-sdk-0.15.0-linux-arm64.zip
             sdk_dir: linux-arm64
-            out_name: castle_crashers-linux-arm64.tar.gz
+            out_name: CastleCrashersXBLA-Recomp-v1.1.0-Linux-arm64.tar.gz
     steps:
       - uses: actions/checkout@v4
 
