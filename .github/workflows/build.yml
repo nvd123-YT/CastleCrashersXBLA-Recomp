@@ -86,6 +86,7 @@ jobs:
           curl -fsSL -o sdk.zip "https://github.com/rexglue/rexglue-sdk/releases/download/v0.15.0/${{ matrix.sdk_asset }}"
           mkdir -p tools/sdk
           python3 -m zipfile -e sdk.zip tools/sdk || python -m zipfile -e sdk.zip tools/sdk
+          chmod +x tools/sdk/${{ matrix.sdk_dir }}/bin/rexglue || true
           ls tools/sdk/${{ matrix.sdk_dir }}/bin
 
       - name: Cache Windows SDK-from-source install

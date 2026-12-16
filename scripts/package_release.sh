@@ -39,6 +39,11 @@ cp "$ROOT/docs/ONLINE.md" "$ROOT/docs/FEATURES.md" "$ROOT/docs/BUILDING.md" "$RO
 SDK_BIN="${REXGLUE_SDK_BIN:-}"
 if [ -n "$SDK_BIN" ] && [ -f "$SDK_BIN/rexglue" ]; then cp "$SDK_BIN/rexglue" "$STAGE/"; fi
 if [ -f "$SDK_BIN/rexglue.exe" ]; then cp "$SDK_BIN/rexglue.exe" "$STAGE/"; fi
+# CI extracts the SDK zip with python zipfile, which strips exec bits -
+# restore them or the launcher's Extract step fails with EACCES.
+chmod +x "$STAGE/castle_crashers" "$STAGE/rexglue" 2>/dev/null || true
+chmod +x "$STAGE"/*.dylib "$STAGE"/vulkan/lib/*.dylib 2>/dev/null || true
+chmod +x "$STAGE"/*.so* 2>/dev/null || true
 
 # BUILD-INFO: bundle inventory + hashes (claims must cite this, not memory).
 (
