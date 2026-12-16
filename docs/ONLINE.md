@@ -75,6 +75,29 @@ after recomp↔recomp works. Castle Crashers specifically is untested on
 Xenia Netplay (their "500+ games in some capacity" list), so step 1 must
 start by logging exactly which session APIs this title calls.
 
+## Hosting decision: rendezvous ≠ game server
+
+Castle Crashers sessions are peer-hosted (one player's machine runs the
+session; gameplay packets go directly between players). No dedicated game
+server is ever needed. The only always-on piece worth pre-hosting is a
+**rendezvous** — session discovery/matchmaking state (who is in which
+lobby, heartbeats) — which is tiny and ephemeral:
+
+- **Pre-hosted rendezvous (default, for easy online):** ship a default
+  rendezvous URL in the recomp pointing at a small hosted instance
+  (Xenia-WebServices compatible; a minimal in-memory implementation is
+  enough — sessions expire on heartbeat timeout). Players press the
+  original **Xbox LIVE Game** tab and sessions just appear. Fallbacks if
+  it is down: Xenia's public instance, then LAN/direct-IP below.
+- **LAN play inside the LIVE Game tab:** the original game has no LAN
+  menu — its multiplayer entry is Xbox LIVE Game, answered by our fake
+  session layer. Over a LAN (or VPN/direct-IP), session search returns
+  peers found by broadcast/mDNS or entered by code/IP, so LAN play *is*
+  LIVE Game-tab play from the player's side. No separate menu, no game
+  code changes.
+
+So: pre-host discovery for one-click internet play; never host gameplay.
+
 ## Plan (recomp ↔ recomp)
 
 1. **Instrument first.** Log every XAM/XNet export the title calls during
