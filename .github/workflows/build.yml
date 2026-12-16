@@ -33,7 +33,10 @@ jobs:
             sdk_dir: win-amd64
             out_name: castle_crashers-windows-amd64.zip
           - label: macos-arm64
-            os: macos-latest
+            # macos-latest (26) arm64 runners sat queued for hours across
+            # many runs while windows/linux passed; macos-15 (arm64) has
+            # far better capacity. SDK mac-arm64 needs macOS 13.3+.
+            os: macos-15
             preset: mac-arm64
             sdk_asset: rexglue-sdk-0.15.0-mac-arm64.zip
             sdk_dir: mac-arm64
