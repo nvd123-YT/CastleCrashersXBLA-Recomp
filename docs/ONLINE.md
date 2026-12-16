@@ -49,6 +49,32 @@ constraint, not server availability. It also means a real console can still
 host/join official Castle Crashers sessions today — the recomp just cannot
 join those sessions without a console's credentials.
 
+## Can we use Xenia Netplay?
+
+Yes, as infrastructure — not as a drop-in. Xenia Netplay (AdrianCassar's
+fork) splits into two halves, and only the first is reusable by a recomp:
+
+1. **Xenia-WebServices** (NestJS/Mongo, self-hostable, public instance
+   currently serving at `xenia-netplay-2a0298c0e3f4.herokuapp.com`): a
+   REST session API mirroring Live session semantics — create, search,
+   join, leave, migrate, heartbeat, session properties/contexts. This is
+   just a rendezvous/state service; anyone can run it, players host
+   nothing.
+2. **The emulator client** (`XLiveAPI`/`XSession` in the fork): translates
+   guest XNet/XSession calls to that REST API and bridges guest UDP
+   packets directly peer-to-peer. Gameplay packets themselves are the
+   game's own — no protocol translation.
+
+For this recomp the integration is: implement a clean-room WebServices
+client in the ReXGlue layer (REST session ops + fake XAM session results
+pointed at real peers; guest UDP then flows host-to-host through the SDK
+socket layer). Xenia is GPLv3 — reimplement from the API behaviour, do
+not copy its client code. Full interop with Xenia *instances* (same
+session semantics, fake secure-device association) is a stretch goal
+after recomp↔recomp works. Castle Crashers specifically is untested on
+Xenia Netplay (their "500+ games in some capacity" list), so step 1 must
+start by logging exactly which session APIs this title calls.
+
 ## Plan (recomp ↔ recomp)
 
 1. **Instrument first.** Log every XAM/XNet export the title calls during
